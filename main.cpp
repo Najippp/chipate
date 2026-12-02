@@ -1,5 +1,6 @@
 #include <iostream>
 #include <chrono>
+#include <cstring>
 #include <thread>
 #include <string>
 
@@ -9,7 +10,7 @@
 #include "processor.hpp"
 
 int main () {
-    IO io;
+    IO io{};
     Memory memory = Memory();
     Chip8_Processor processor;
 
@@ -25,11 +26,18 @@ int main () {
         return 1;
     }
 
+    decltype(io.pixels) rendered_pixels{};
+    bool first_frame = true;
     while (io.Is_Running()) {
         io.Get_Event();
-        io.Render();
-
         processor.Execute(memory, io);
+
+        if (first_frame || std::memcmp(rendered_pixels, io.pixels, sizeof(rendered_pixels)) != 0) {
+            io.Render();
+            std::memcpy(rendered_pixels, io.pixels, sizeof(rendered_pixels));
+            first_frame = false;
+        }
+
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 
